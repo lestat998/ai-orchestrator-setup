@@ -119,3 +119,7 @@ ai-orchestrator-setup/
 ├── test/test_bootstrap.py
 └── README.md
 ```
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE). Skills and notices from third parties are covered in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
