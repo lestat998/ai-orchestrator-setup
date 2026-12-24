@@ -91,7 +91,7 @@ export function verifyAgentPrompts(configRoot) {
     const prefix = `${path}:`;
     ordered(source, "## Request Interpretation Gate", "## Context Preflight", `${prefix}request-before-context`, failures);
     required(source, "before tools, repository inspection, or delegation", `${prefix}request-before-tools`, failures);
-    required(source, "without tools or memory retrieval", `${prefix}binary-without-tools`, failures);
+    required(source, "That answer must rest on a check made in this session", `${prefix}binary-answer-checked`, failures);
     required(source, "For a confirmed project task", `${prefix}memory-after-confirmed-target`, failures);
     required(source, "before inspecting any checkout", `${prefix}unknown-target-before-inspection`, failures);
     required(source, "## No-Guess Decision Gate", `${prefix}no-guess-gate`, failures);
@@ -105,8 +105,22 @@ export function verifyAgentPrompts(configRoot) {
 
   const agents = readFileSync(resolve(configRoot, "AGENTS.md"), "utf8");
   ordered(agents, "## Request Interpretation and Answer Shape", "### CONTEXT PREFLIGHT", "agents:request-before-memory", failures);
-  required(agents, "Do not call memory tools before answering a simple binary", "agents:binary-without-memory", failures);
+  required(agents, "check the fact first (Engram, file, or command) before answering", "agents:binary-checks-first", failures);
   required(agents, "After request interpretation confirms a project task", "agents:memory-after-confirmed-target", failures);
+  required(agents, "A delegation without an `Applicable rules:` section is invalid", "agents:rule-recall-before-delegation", failures);
+  for (const field of ["status", "verified_evidence", "artifacts_or_files", "remaining_work", "next_recommended"]) {
+    required(agents, `\`${field}\``, `agents:child-envelope:${field}`, failures);
+  }
+  required(agents, "is `partial` and unverified", "agents:rejects-unverified-child-output", failures);
+  required(agents, "Re-observe current state before resuming", "agents:reobserves-after-child-mismatch", failures);
+  required(agents, "A failed field is `unknown`, never a fallback", "agents:git-failure-is-unknown", failures);
+  required(agents, "re-observe all four immediately before and after a mutation", "agents:git-pre-post-evidence", failures);
+  required(agents, "orchestrator/session-checkpoint/{session_id}", "agents:durable-session-checkpoint", failures);
+  required(agents, "retrieve that checkpoint with `mem_search` and `mem_get_observation`", "agents:checkpoint-recovery", failures);
+  required(agents, "`auto` mode proceeds after an accepted phase without a user pause", "agents:auto-does-not-pause", failures);
+  required(agents, "`interactive` mode pauses exactly once", "agents:interactive-pauses-once", failures);
+  required(agents, "<!-- ai-orchestrator:evidence-first-delegation -->", "agents:managed-block-open:evidence-first-delegation", failures);
+  required(agents, "<!-- /ai-orchestrator:evidence-first-delegation -->", "agents:managed-block-close:evidence-first-delegation", failures);
   required(agents, "<!-- ai-orchestrator:pr-assignment-gate -->", "agents:managed-pr-assignment-gate", failures);
   required(agents, "gh pr create ... --assignee @me", "agents:pr-create-assignee", failures);
   if (agents.includes("Always propose alternatives")) failures.push("agents:unconditional-alternatives");

@@ -8,7 +8,7 @@ An opinionated public [OpenCode](https://opencode.ai) configuration with persist
 - **Engram:** persistent project memory, session tracking, prompt capture, save nudges, and native-compaction recovery.
 - **CodeGraph:** structural codebase queries for call flow, dependencies, and impact analysis.
 - **Context7:** current library and framework documentation.
-- **Playwright:** browser automation enabled by default.
+- **Playwright:** browser automation enabled by default, pinned to `@playwright/mcp@0.0.88` and running an isolated Chromium.
 - **SDD skills and commands:** planning, implementation, verification, archive, review, PR, and documentation workflows.
 
 Personal memory, credentials, private repository synchronization, and personal MCP integrations are not included.
@@ -51,6 +51,8 @@ Restart OpenCode after every bootstrap run. Configuration, prompts, agent defini
 
 Implementation and confirmed fixes route to the active stack's `fix-executor`, and SDD work to its `sdd-executor`. Read-only exploration, repository mapping, impact analysis, and requirements research route to the active stack's read-only reviewer.
 
+`ai-orchestrator` is the default agent (`default_agent` in `config/opencode.json`).
+
 Launch a stack directly:
 
 ```bash
@@ -59,7 +61,7 @@ opencode --agent ai-orchestrator-gpt
 opencode --agent ai-orchestrator-go
 ```
 
-The Claude stack uses `anthropic/claude-opus-5-5` (primary, reviewer) and `anthropic/claude-sonnet-5-5` (executors). The GPT stack defaults to `openai/gpt-6.1-sol`. The Go stack uses `opencode-go/glm-5.3` (primary), `opencode-go/kimi-k2.7-code` (reviewer, SDD executor), and `opencode-go/minimax-m3` (fix executor). Use `opencode models openai` to inspect models available to your account before changing agent model values.
+The Claude stack uses `anthropic/claude-opus-5-6` (primary, reviewer) and `anthropic/claude-sonnet-5-6` (executors). The GPT stack defaults to `openai/gpt-6.1-sol`. The Go stack uses `opencode-go/glm-5.3` (primary), `opencode-go/kimi-k2.7-code` (reviewer, SDD executor), and `opencode-go/minimax-m3` (fix executor). Use `opencode models openai` to inspect models available to your account before changing agent model values.
 
 ## Native Compaction
 
@@ -85,6 +87,8 @@ bin/bootstrap
 ```
 
 Every run builds and validates the complete merged candidate first, updates supported tools under the policy above, backs up the current config, and safely redeploys. Re-running bootstrap is idempotent apart from creating a new backup when an active config already exists.
+
+To raise the `@playwright/mcp` version, edit it in `config/opencode.json` and rerun `bin/bootstrap`. Nothing else needs to change; bootstrap installs the matching Chromium.
 
 ## Customize Persona
 
