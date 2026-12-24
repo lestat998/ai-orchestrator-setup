@@ -1,6 +1,6 @@
 # Skill Registry — ai-orchestrator-setup
 
-<!-- Regenerated with gentle-ai, then restricted to public repository-owned skills. -->
+<!-- Lists only the public skills shipped in this repository. -->
 
 Last updated: 2026-12-24
 
