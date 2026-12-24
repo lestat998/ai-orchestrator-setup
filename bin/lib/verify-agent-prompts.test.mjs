@@ -63,6 +63,25 @@ test("rejects machine-specific paths in every shipped JSON config", () => {
   }
 });
 
+test("detects unchecked answers and a missing evidence-first block", () => {
+  const fixture = mkdtempSync(join(tmpdir(), "verify-agent-prompts-"));
+  try {
+    cpSync(configRoot, fixture, { recursive: true });
+    const promptPath = join(fixture, "prompts", "orchestrator.md");
+    writeFileSync(promptPath, readFileSync(promptPath, "utf8").replace("That answer must rest on a check made in this session", "Answer from recall"));
+    const agentsPath = join(fixture, "AGENTS.md");
+    const agents = readFileSync(agentsPath, "utf8").replace(/<!-- ai-orchestrator:evidence-first-delegation -->[\s\S]*<!-- \/ai-orchestrator:evidence-first-delegation -->/, "");
+    writeFileSync(agentsPath, agents);
+    const failures = verifyAgentPrompts(fixture);
+    assert.ok(failures.includes("prompts/orchestrator.md:binary-answer-checked"));
+    assert.ok(failures.includes("agents:rule-recall-before-delegation"));
+    assert.ok(failures.includes("agents:child-envelope:verified_evidence"));
+    assert.ok(failures.includes("agents:managed-block-open:evidence-first-delegation"));
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
+});
+
 test("validator import has no CLI side effects", () => {
   assert.doesNotThrow(() => execFileSync(process.execPath, ["-e", `import(${JSON.stringify(`file://${verifierPath}`)})`]));
 });

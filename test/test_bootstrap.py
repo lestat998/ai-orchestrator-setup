@@ -64,6 +64,9 @@ class BootstrapTest(unittest.TestCase):
         package_metadata=False,
         deployment_rsync_failure=False,
         plugin_manifest=None,
+        formula="opencode",
+        playwright_command=None,
+        npx_exit=0,
     ):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -73,6 +76,15 @@ class BootstrapTest(unittest.TestCase):
         config = home / ".config" / "opencode"
         existing_backup = home / ".config" / "opencode.backup.existing"
         log = base / "commands.log"
+        repo = ROOT
+        if playwright_command is not None:
+            repo = base / "repo"
+            for name in ("bin", "config"):
+                shutil.copytree(ROOT / name, repo / name)
+            config_path = repo / "config" / "opencode.json"
+            data = json.loads(config_path.read_text())
+            data["mcp"]["playwright"]["command"] = playwright_command
+            config_path.write_text(json.dumps(data, indent=2) + "\n")
         bin_dir.mkdir(parents=True)
         if existing_config:
             config.mkdir(parents=True)
@@ -102,7 +114,7 @@ class BootstrapTest(unittest.TestCase):
             executable = bin_dir / name
             executable.write_text("#!/bin/sh\nexit 0\n")
             executable.chmod(0o755)
-        formula_prefix = base / "homebrew" / "Cellar" / "opencode" / "1.0"
+        formula_prefix = base / "homebrew" / "Cellar" / formula / "1.0"
         formula_bin = formula_prefix / "bin" / "opencode"
         formula_bin.parent.mkdir(parents=True)
         formula_bin.write_text("#!/bin/sh\nexit 0\n")
@@ -120,16 +132,22 @@ class BootstrapTest(unittest.TestCase):
         brew = bin_dir / "brew"
         brew.write_text(textwrap.dedent("""\
             #!/bin/sh
-            if [ "$1 $2 $3" = "list --formula opencode" ]; then
-              [ "${FORMULA_INSTALLED:-0}" = 1 ]
-              exit
-            fi
-            if [ "$1 $2" = "--prefix opencode" ]; then
-              printf '%s\n' "$FORMULA_PREFIX"
+            case "$1 $2 $3" in
+              "list --formula opencode"|"list --formula opencode-v2")
+                [ "${FORMULA_INSTALLED:-0}" = 1 ]
+                exit
+                ;;
+            esac
+            if [ "$1" = "--prefix" ]; then
+              if [ "$2" = "$OWNER_FORMULA" ]; then
+                printf '%s\n' "$FORMULA_PREFIX"
+              else
+                printf '%s\n' "$FORMULA_PREFIX-other"
+              fi
               exit 0
             fi
-            if [ "$1 $2" = "upgrade opencode" ]; then
-              printf '%s\n' 'brew upgrade opencode' >> "$COMMAND_LOG"
+            if [ "$1" = "upgrade" ]; then
+              printf 'brew upgrade %s\n' "$2" >> "$COMMAND_LOG"
               exit 0
             fi
             exit 1
@@ -138,6 +156,9 @@ class BootstrapTest(unittest.TestCase):
         npm = bin_dir / "npm"
         npm.write_text("#!/bin/sh\nprintf '%s\\n' 'npm install codegraph' >> \"$COMMAND_LOG\"\n")
         npm.chmod(0o755)
+        npx = bin_dir / "npx"
+        npx.write_text("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$NPX_LOG\"\nexit \"$NPX_EXIT\"\n")
+        npx.chmod(0o755)
         for name in ("node", "python3", "rsync"):
             resolved = shutil.which(name)
             if resolved and not (bin_dir / name).exists():
@@ -177,6 +198,9 @@ class BootstrapTest(unittest.TestCase):
             "STUB_CAPABILITY": capability,
             "FORMULA_INSTALLED": "1",
             "FORMULA_PREFIX": str(formula_prefix),
+            "OWNER_FORMULA": formula,
+            "NPX_LOG": str(base / "npx.log"),
+            "NPX_EXIT": str(npx_exit),
             "COMMAND_LOG": str(log),
         })
         if deployment_rsync_failure:
@@ -198,8 +222,8 @@ class BootstrapTest(unittest.TestCase):
             manifest.write_text(plugin_manifest)
             env["PLUGIN_MANIFEST"] = str(manifest)
         result = subprocess.run(
-            [str(ROOT / "bin" / "bootstrap")],
-            cwd=ROOT,
+            [str(repo / "bin" / "bootstrap")],
+            cwd=repo,
             env=env,
             text=True,
             capture_output=True,
@@ -274,6 +298,44 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(log.read_text(), "brew upgrade opencode\n")
         self.assertLess(result.stdout.index("-> Updating OpenCode..."), result.stdout.index("-> Installing orchestrator config..."))
+
+    def test_updates_homebrew_opencode_v2_when_it_owns_the_binary(self):
+        result, _, _, _, _, log = self.run_bootstrap(formula="opencode-v2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(log.read_text(), "brew upgrade opencode-v2\n")
+
+    def test_installs_playwright_chromium_for_the_configured_package(self):
+        result, _, _, _, env, _ = self.run_bootstrap(
+            playwright_command=["npx", "-y", "@playwright/mcp@9.9.9-test", "--isolated", "--browser", "chromium"],
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            Path(env["NPX_LOG"]).read_text(),
+            "-y @playwright/mcp@9.9.9-test install-browser chromium\n",
+        )
+        self.assertLess(
+            result.stdout.index("-> Installing Playwright Chromium"),
+            result.stdout.index("-> Installing orchestrator config..."),
+        )
+
+    def test_skips_playwright_browser_install_without_chromium_option(self):
+        result, _, _, _, env, _ = self.run_bootstrap(
+            playwright_command=["npx", "-y", "@playwright/mcp@9.9.9-test", "--isolated"],
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(Path(env["NPX_LOG"]).exists())
+
+    def test_playwright_browser_install_failure_only_warns(self):
+        result, config, _, _, _, _ = self.run_bootstrap(
+            playwright_command=["npx", "-y", "@playwright/mcp@9.9.9-test", "--browser", "chromium"],
+            npx_exit=1,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "Run it manually: npx -y @playwright/mcp@9.9.9-test install-browser chromium",
+            result.stdout,
+        )
+        self.assertTrue((config / "opencode.json").is_file())
 
     def test_warns_and_skips_unrelated_opencode_when_formula_is_installed(self):
         result, _, _, _, _, log = self.run_bootstrap(brew_managed=False)
@@ -355,8 +417,14 @@ class BootstrapTest(unittest.TestCase):
         self.assertIn("PR assignment gate", spliced)
         self.assertIn("### CONTEXT PREFLIGHT", spliced)
         self.assertNotIn("stale engram", spliced)
-        self.assertNotIn("evidence-first-delegation", spliced)
         self.assertNotIn("stale DCP-era policy", spliced)
+        canonical = (ROOT / "config" / "AGENTS.md").read_text()
+        opening = "<!-- ai-orchestrator:evidence-first-delegation -->"
+        closing = "<!-- /ai-orchestrator:evidence-first-delegation -->"
+        block = canonical[canonical.index(opening):canonical.index(closing) + len(closing)]
+        self.assertIn(block, spliced)
+        self.assertEqual(spliced.count(opening), 1)
+        self.assertEqual(spliced.count(closing), 1)
         second = subprocess.run([str(ROOT / "bin" / "bootstrap")], cwd=ROOT, env=env, text=True, capture_output=True, timeout=20)
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertEqual((config / "AGENTS.md").read_text(), spliced)

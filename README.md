@@ -8,8 +8,11 @@ An opinionated public [OpenCode](https://opencode.ai) configuration with persist
 - **Engram:** persistent project memory, session tracking, prompt capture, save nudges, and native-compaction recovery.
 - **CodeGraph:** structural codebase queries for call flow, dependencies, and impact analysis.
 - **Context7:** current library and framework documentation.
-- **Playwright:** browser automation enabled by default.
+- **Playwright:** browser automation enabled by default, pinned to `@playwright/mcp@0.0.88` and running an isolated Chromium.
 - **SDD skills and commands:** planning, implementation, verification, archive, review, PR, and documentation workflows.
+- **`plan-first-flow` skill:** investigate, plan, wait for your go, then code and verify.
+- **`guided-steps` skill:** one step at a time when the agent needs something from you.
+- **`aws-rules` skill:** read-only infrastructure work; you run every change.
 
 Personal memory, credentials, private repository synchronization, and personal MCP integrations are not included.
 
@@ -32,9 +35,10 @@ Bootstrap performs these steps in order:
 2. Validates the staged native-compaction, Engram plugin, agent prompts, JSON, and portable paths before installation or deployment side effects.
 3. Installs or updates the checksum-verified Engram `v1.20.0-cas.4` release unless the installed binary is exactly that version and satisfies the required atomic topic CAS capability contract.
 4. Installs CodeGraph when missing.
-5. Upgrades OpenCode only when the installed binary is managed by the Homebrew `opencode` formula. Other installations are left untouched with a warning; a missing installation also produces a warning.
-6. Creates a collision-safe backup of the current OpenCode config and deploys only the validated staged candidate, writing `config/plugin-dependencies.json` (pins `@opencode/plugin` for OpenCode 2.x) to the live `package.json`, preserving `node_modules` and lock files, and deleting stale managed files such as DCP configuration.
-7. Verifies the copied configuration and restores the backup, or removes a partial fresh installation, if the deployment copy or post-copy validation fails.
+5. Upgrades OpenCode only when the installed binary is managed by the Homebrew `opencode` or `opencode-v2` formula, upgrading just the formula that owns it. Other installations are left untouched with a warning; a missing installation also produces a warning.
+6. When the Playwright MCP command uses `--browser chromium`, installs the matching Chromium with the pinned `@playwright/mcp` package. A failure prints the manual command and bootstrap continues.
+7. Creates a collision-safe backup of the current OpenCode config and deploys only the validated staged candidate, writing `config/plugin-dependencies.json` (pins `@opencode/plugin` for OpenCode 2.x) to the live `package.json`, preserving `node_modules` and lock files, and deleting stale managed files such as DCP configuration.
+8. Verifies the copied configuration and restores the backup, or removes a partial fresh installation, if the deployment copy or post-copy validation fails.
 
 The Engram database under `~/.engram` is never deleted. Bootstrap does not import repository memory.
 
@@ -50,6 +54,8 @@ Restart OpenCode after every bootstrap run. Configuration, prompts, agent defini
 
 Implementation and confirmed fixes route to the active stack's `fix-executor`, and SDD work to its `sdd-executor`. Read-only exploration, repository mapping, impact analysis, and requirements research route to the active stack's read-only reviewer.
 
+`ai-orchestrator` is the default agent (`default_agent` in `config/opencode.json`).
+
 Launch a stack directly:
 
 ```bash
@@ -58,7 +64,7 @@ opencode --agent ai-orchestrator-gpt
 opencode --agent ai-orchestrator-go
 ```
 
-The Claude stack uses `anthropic/claude-opus-5-5` (primary, reviewer) and `anthropic/claude-sonnet-5-5` (executors). The GPT stack defaults to `openai/gpt-6.1-sol`. The Go stack uses `opencode-go/glm-5.3` (primary), `opencode-go/kimi-k2.7-code` (reviewer, SDD executor), and `opencode-go/minimax-m3` (fix executor). Use `opencode models openai` to inspect models available to your account before changing agent model values.
+The Claude stack uses `anthropic/claude-opus-5-6` (primary, reviewer) and `anthropic/claude-sonnet-5-6` (executors). The GPT stack defaults to `openai/gpt-6.1-sol`. The Go stack uses `opencode-go/glm-5.3` (primary), `opencode-go/kimi-k2.7-code` (reviewer, SDD executor), and `opencode-go/minimax-m3` (fix executor). Use `opencode models openai` to inspect models available to your account before changing agent model values.
 
 ## Native Compaction
 
@@ -84,6 +90,8 @@ bin/bootstrap
 ```
 
 Every run builds and validates the complete merged candidate first, updates supported tools under the policy above, backs up the current config, and safely redeploys. Re-running bootstrap is idempotent apart from creating a new backup when an active config already exists.
+
+To raise the `@playwright/mcp` version, edit it in `config/opencode.json` and rerun `bin/bootstrap`. Nothing else needs to change; bootstrap installs the matching Chromium.
 
 ## Customize Persona
 
@@ -111,3 +119,7 @@ ai-orchestrator-setup/
 ├── test/test_bootstrap.py
 └── README.md
 ```
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE). Skills and notices from third parties are covered in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

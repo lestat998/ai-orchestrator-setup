@@ -16,7 +16,7 @@ AGENTS_SOURCE="${AGENTS_SOURCE:-$REPO/config/AGENTS.md}"
 POST_DEPLOY_VALIDATOR="${POST_DEPLOY_VALIDATOR:-}"
 
 # Replace repository-managed blocks while preserving user-owned persona,
-# overrides, and freeform text. The obsolete evidence-first block is removed.
+# overrides, and freeform text.
 splice_agents_md() {
   local src="$1" dst="$2" tmp
 
@@ -24,14 +24,13 @@ splice_agents_md() {
 import sys
 from pathlib import Path
 
-managed = ("pr-assignment-gate", "engram-protocol", "codegraph-guidance")
-obsolete = ("evidence-first-delegation",)
+managed = ("pr-assignment-gate", "engram-protocol", "codegraph-guidance", "evidence-first-delegation")
 
 def validate(path, require_managed):
     source = Path(path).read_text()
     lines = source.splitlines()
     intervals = []
-    for name in managed + obsolete:
+    for name in managed:
         opening = f"<!-- ai-orchestrator:{name} -->"
         closing = f"<!-- /ai-orchestrator:{name} -->"
         open_at = [index for index, line in enumerate(lines) if line == opening]
@@ -39,8 +38,7 @@ def validate(path, require_managed):
         mentions = [line for line in lines if f"ai-orchestrator:{name}" in line]
         if len(mentions) != len(open_at) + len(close_at):
             raise ValueError(f"malformed {name} marker")
-        required = require_managed and name in managed
-        if not open_at and not close_at and not required:
+        if not open_at and not close_at and not require_managed:
             continue
         if len(open_at) != 1 or len(close_at) != 1:
             raise ValueError(f"{name} markers must contain exactly one opening and closing marker")
@@ -67,21 +65,14 @@ PY
   fi
 
   tmp="$(mktemp "$(dirname "$dst")/.AGENTS.md.XXXXXX")"
-  awk -v managedlist="pr-assignment-gate engram-protocol codegraph-guidance" \
-      -v obsoletelist="evidence-first-delegation" '
+  awk -v managedlist="pr-assignment-gate engram-protocol codegraph-guidance evidence-first-delegation" '
     BEGIN {
       nmanaged = split(managedlist, M, " ")
-      nobsolete = split(obsoletelist, O, " ")
       for (i = 1; i <= nmanaged; i++) {
         name = M[i]
         order[i] = name
         open_marker[name] = "<!-- ai-orchestrator:" name " -->"
         close_marker[name] = "<!-- /ai-orchestrator:" name " -->"
-      }
-      for (i = 1; i <= nobsolete; i++) {
-        name = O[i]
-        obsolete_open[name] = "<!-- ai-orchestrator:" name " -->"
-        obsolete_close[name] = "<!-- /ai-orchestrator:" name " -->"
       }
     }
     FNR == NR {
@@ -116,14 +107,6 @@ PY
           if (src_present[name]) printf "%s\n", src_block[name]
           skipping = 1
           skip_close = close_marker[name]
-          next
-        }
-      }
-      for (i = 1; i <= nobsolete; i++) {
-        name = O[i]
-        if ($0 == obsolete_open[name]) {
-          skipping = 1
-          skip_close = obsolete_close[name]
           next
         }
       }
@@ -263,35 +246,51 @@ fi
 
 if command -v opencode >/dev/null 2>&1; then
   OPENCODE_BIN="$(command -v opencode)"
-  if command -v brew >/dev/null 2>&1 && brew list --formula opencode >/dev/null 2>&1; then
-    FORMULA_PREFIX="$(brew --prefix opencode 2>/dev/null || true)"
-    RESOLVED_PATHS="$(python3 - "$OPENCODE_BIN" "$FORMULA_PREFIX" <<'PY'
+  OPENCODE_FORMULA=""
+  if command -v brew >/dev/null 2>&1; then
+    for formula in opencode opencode-v2; do
+      brew list --formula "$formula" >/dev/null 2>&1 || continue
+      OPENCODE_PREFIX="$(brew --prefix "$formula" 2>/dev/null || true)"
+      [ -n "$OPENCODE_PREFIX" ] || continue
+      if python3 - "$OPENCODE_BIN" "$OPENCODE_PREFIX" <<'PY'
 import os
 import sys
-print(os.path.realpath(sys.argv[1]))
-print(os.path.realpath(sys.argv[2]) if sys.argv[2] else "")
+binary, prefix = (os.path.realpath(path) for path in sys.argv[1:])
+raise SystemExit(0 if binary.startswith(prefix + os.sep) else 1)
 PY
-)"
-    RESOLVED_OPENCODE="${RESOLVED_PATHS%%$'\n'*}"
-    RESOLVED_FORMULA_PREFIX="${RESOLVED_PATHS#*$'\n'}"
-    if [ -n "$RESOLVED_FORMULA_PREFIX" ]; then
-      case "$RESOLVED_OPENCODE" in
-        "$RESOLVED_FORMULA_PREFIX"/*)
-          echo "-> Updating OpenCode..."
-          brew upgrade opencode
-          ;;
-        *)
-          echo "!! opencode is installed outside Homebrew; skipping automatic update."
-          ;;
-      esac
-    else
-      echo "!! opencode is installed outside Homebrew; skipping automatic update."
-    fi
+      then
+        OPENCODE_FORMULA="$formula"
+        break
+      fi
+    done
+  fi
+  if [ -n "$OPENCODE_FORMULA" ]; then
+    echo "-> Updating OpenCode..."
+    brew upgrade "$OPENCODE_FORMULA"
   else
     echo "!! opencode is installed outside Homebrew; skipping automatic update."
   fi
 else
   echo "!! opencode not found. Install it with: brew install opencode"
+fi
+
+# Install the browser matching the pinned Playwright MCP, when it uses Chromium.
+PLAYWRIGHT_PACKAGE="$(python3 - "$STAGE/opencode.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as handle:
+    config = json.load(handle)
+command = config.get("mcp", {}).get("playwright", {}).get("command", [])
+if ("--browser", "chromium") in zip(command, command[1:]):
+    print(next((arg for arg in command if arg.startswith("@playwright/mcp@")), ""))
+PY
+)"
+if [ -n "$PLAYWRIGHT_PACKAGE" ]; then
+  echo "-> Installing Playwright Chromium for $PLAYWRIGHT_PACKAGE..."
+  if ! npx -y "$PLAYWRIGHT_PACKAGE" install-browser chromium; then
+    echo "!! Playwright Chromium install failed. Run it manually: npx -y $PLAYWRIGHT_PACKAGE install-browser chromium"
+  fi
 fi
 
 BACKUP=""
