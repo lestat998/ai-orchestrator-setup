@@ -10,6 +10,9 @@ An opinionated public [OpenCode](https://opencode.ai) configuration with persist
 - **Context7:** current library and framework documentation.
 - **Playwright:** browser automation enabled by default, pinned to `@playwright/mcp@0.0.88` and running an isolated Chromium.
 - **SDD skills and commands:** planning, implementation, verification, archive, review, PR, and documentation workflows.
+- **`plan-first-flow` skill:** investigate, plan, wait for your go, then code and verify.
+- **`guided-steps` skill:** one step at a time when the agent needs something from you.
+- **`aws-rules` skill:** read-only infrastructure work; you run every change.
 
 Personal memory, credentials, private repository synchronization, and personal MCP integrations are not included.
 
