@@ -32,9 +32,10 @@ Bootstrap performs these steps in order:
 2. Validates the staged native-compaction, Engram plugin, agent prompts, JSON, and portable paths before installation or deployment side effects.
 3. Installs or updates the checksum-verified Engram `v1.20.0-cas.4` release unless the installed binary is exactly that version and satisfies the required atomic topic CAS capability contract.
 4. Installs CodeGraph when missing.
-5. Upgrades OpenCode only when the installed binary is managed by the Homebrew `opencode` formula. Other installations are left untouched with a warning; a missing installation also produces a warning.
-6. Creates a collision-safe backup of the current OpenCode config and deploys only the validated staged candidate, writing `config/plugin-dependencies.json` (pins `@opencode/plugin` for OpenCode 2.x) to the live `package.json`, preserving `node_modules` and lock files, and deleting stale managed files such as DCP configuration.
-7. Verifies the copied configuration and restores the backup, or removes a partial fresh installation, if the deployment copy or post-copy validation fails.
+5. Upgrades OpenCode only when the installed binary is managed by the Homebrew `opencode` or `opencode-v2` formula, upgrading just the formula that owns it. Other installations are left untouched with a warning; a missing installation also produces a warning.
+6. When the Playwright MCP command uses `--browser chromium`, installs the matching Chromium with the pinned `@playwright/mcp` package. A failure prints the manual command and bootstrap continues.
+7. Creates a collision-safe backup of the current OpenCode config and deploys only the validated staged candidate, writing `config/plugin-dependencies.json` (pins `@opencode/plugin` for OpenCode 2.x) to the live `package.json`, preserving `node_modules` and lock files, and deleting stale managed files such as DCP configuration.
+8. Verifies the copied configuration and restores the backup, or removes a partial fresh installation, if the deployment copy or post-copy validation fails.
 
 The Engram database under `~/.engram` is never deleted. Bootstrap does not import repository memory.
 
