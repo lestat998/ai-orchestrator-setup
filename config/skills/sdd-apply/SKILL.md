@@ -85,7 +85,7 @@ If neither delivery decision nor chain strategy is present, STOP before writing 
 
 Before starting work, check for existing apply-progress:
 
-1. `mem_search(query: "sdd/{change-name}/apply-progress", project: "{project}")`
+1. `mem_search(query: "sdd/{change-name}/apply-progress", project: "{project}", match_mode: "all")`
 2. If found: `mem_get_observation(id)` → read the full content
 3. Parse which tasks are already marked complete
 4. Skip those tasks — start from the first incomplete task
@@ -99,7 +99,7 @@ Read the cached testing capabilities to determine implementation mode:
 
 ```
 Read testing capabilities from:
-├── mem_search("sdd/{project}/testing-capabilities") → mem_get_observation(id)
+├── mem_search("sdd/{project}/testing-capabilities", match_mode: "all") → mem_get_observation(id)
 └── Fallback: check project files directly (package.json, go.mod, etc.)
 
 Resolve mode:

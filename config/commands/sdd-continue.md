@@ -9,7 +9,7 @@ SDD Session Preflight must already be complete for this session. It must include
 
 WORKFLOW:
 
-1. Resolve status from Engram with `mem_search` and `mem_get_observation` using `~/.config/opencode/skills/_shared/sdd-status-contract.md`. Do not invoke a native dispatcher that cannot read Engram. If `$ARGUMENTS` is missing and more than one active change exists, ask the user to choose and STOP.
+1. Resolve status from Engram with `mem_search` (`match_mode: "all"`) and `mem_get_observation` using `~/.config/opencode/skills/_shared/sdd-status-contract.md`. Do not invoke a native dispatcher that cannot read Engram. If `$ARGUMENTS` is missing and more than one active change exists, ask the user to choose and STOP.
 2. Produce structured status before acting: schemaName, planningHome/changeRoot, artifactTopics/contextTopics, task progress, dependency states, next recommended action, blocked reasons, and actionContext.
 3. Check which artifacts already exist for the active change (proposal, specs, design, tasks)
 4. Determine the next phase needed based on the dependency graph:
@@ -46,7 +46,7 @@ CONTEXT:
 - Review budget: ask/cache per orchestrator
 
 ENGRAM NOTE:
-Search `sdd/$ARGUMENTS/` in Engram to list artifacts for this change. Sub-agents persist their output under deterministic topic keys.
+Search `sdd/$ARGUMENTS/` in Engram (`match_mode: "all"`) to list artifacts for this change. Sub-agents persist their output under deterministic topic keys.
 
 Read the orchestrator instructions to coordinate this workflow. Do NOT execute phase work inline — delegate to sub-agents.
 

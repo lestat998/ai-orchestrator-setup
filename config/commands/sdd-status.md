@@ -16,7 +16,7 @@ CONTEXT:
 
 TASK:
 
-1. Resolve status entirely from Engram using `mem_search`, `mem_get_observation`, and the installed `sdd-status-contract.md`. Do not invoke native dispatchers that cannot read Engram artifacts.
+1. Resolve status entirely from Engram using `mem_search` (`match_mode: "all"`), `mem_get_observation`, and the installed `sdd-status-contract.md`. Do not invoke native dispatchers that cannot read Engram artifacts.
 2. Resolve the active change:
    - If `$ARGUMENTS` is provided, validate that exact change in Engram.
    - If omitted and exactly one active change exists, select it and say how it was selected.

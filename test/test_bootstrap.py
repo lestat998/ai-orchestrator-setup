@@ -234,6 +234,7 @@ class BootstrapTest(unittest.TestCase):
     def test_success_deploys_native_public_config_and_removes_stale_dcp(self):
         result, config, backup, home, _, _ = self.run_bootstrap(stale_dcp=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("pkill -x engram", result.stdout)
         deployed = json.loads((config / "opencode.json").read_text())
         deployed_tui = json.loads((config / "tui.json").read_text())
         self.assertEqual(deployed["compaction"], {"auto": True, "prune": False})
@@ -547,10 +548,10 @@ class BootstrapTest(unittest.TestCase):
 
     def test_install_engram_only_early_exits_for_exact_capable_pin(self):
         for version, capability, should_exit in (
-            ("engram 1.20.0-cas.4", "present", True),
-            ("engram 1.20.0-cas.3", "present", False),
+            ("engram 1.20.0-cas.5", "present", True),
+            ("engram 1.20.0-cas.4", "present", False),
             ("engram 1.19.0", "present", False),
-            ("engram 1.20.0-cas.4", "missing", False),
+            ("engram 1.20.0-cas.5", "missing", False),
         ):
             with self.subTest(version=version, capability=capability):
                 with tempfile.TemporaryDirectory() as temp:

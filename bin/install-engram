@@ -2,7 +2,7 @@
 set -euo pipefail
 
 RELEASE_REPO="${ENGRAM_RELEASE_REPO:-lestat998/engram}"
-RELEASE_TAG="${ENGRAM_RELEASE_TAG:-v1.20.0-cas.4}"
+RELEASE_TAG="${ENGRAM_RELEASE_TAG:-v1.20.0-cas.5}"
 
 has_atomic_topic_cas() {
   local binary="$1"
@@ -65,11 +65,11 @@ done
 case "$(uname -m)" in
   arm64)
     release_arch="arm64"
-    expected_checksum="98e60e2f751f37ac3a4c73e59fe83146917c9cc1600aac8c160383f9f9b75011"
+    expected_checksum="62fd4b4e6ca494a97551d10b201c1e2673a99edb2a1586c0effea24190b25f8f"
     ;;
   x86_64)
     release_arch="amd64"
-    expected_checksum="5ea1602b91f01591c93ee2a63b66cff5854ab636b3fa8b52fdb0611f9f92fc30"
+    expected_checksum="3e470c5949a6fe2e69ed9b0f7df695beaa0ca9234e06feff139722f58c156916"
     ;;
   *)
     echo "ERROR: unsupported macOS architecture: $(uname -m)" >&2

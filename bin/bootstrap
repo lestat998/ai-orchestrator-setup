@@ -351,6 +351,6 @@ fi
 
 echo
 echo "OK bootstrap complete."
-echo "   Restart OpenCode so it reloads the installed config, prompts, plugins, and Engram binary."
-echo "   Then open OpenCode and authenticate with your model providers."
+echo '   Now: 1) quit OpenCode  2) run: pkill -x engram  3) reopen OpenCode'
+echo "   Then authenticate with your model providers."
 echo "   Credentials and personal memory are intentionally not deployed."

@@ -34,7 +34,7 @@ The orchestrator will give you:
 
 > Follow **Section B** from `skills/_shared/sdd-phase-common.md` for retrieval.
 
-- Search for `sdd-init/{project}` and optionally related `sdd/` artifacts.
+- Search for `sdd-init/{project}` (`match_mode: "all"`) and optionally related `sdd/` artifacts.
 
 ## What to Do
 

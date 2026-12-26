@@ -12,7 +12,7 @@ The orchestrator MUST create or update workflow state after every successful pha
 
 Archive is the only phase that writes `archiving` or terminal state. Orchestration MUST NOT reconcile or overwrite state to `active` after archive succeeds. Explicit reopen is separate: it increments the archived generation, writes active/reopened state, and clears current-generation evidence pointers without modifying historical evidence.
 
-Persist state with `mem_save(topic_key: "sdd/{change-name}/state", capture_prompt: false*)`. Recover it with `mem_search("sdd/*/state")` followed by `mem_get_observation(id)`.
+Persist state with `mem_save(topic_key: "sdd/{change-name}/state", capture_prompt: false*)`. Recover it with `mem_search("sdd/*/state", match_mode: "all")` followed by `mem_get_observation(id)`.
 
 When spec and design run in parallel, wait for both executions to finish, combine both observation IDs and dependency outcomes, then perform one state upsert. Never let parallel branches independently overwrite the shared state topic. Interactive mode may stop after this joined state write; it must not skip the write.
 
@@ -55,7 +55,7 @@ Do NOT return without saving what you learned. This is how the team builds persi
 SDD (with dependencies):
 ```
 Read these artifacts before starting (search returns truncated previews):
-  mem_search(query: "sdd/{change-name}/{type}", project: "{project}") → get ID
+  mem_search(query: "sdd/{change-name}/{type}", project: "{project}", match_mode: "all") → get ID
   mem_get_observation(id: {id}) → full content (REQUIRED)
 
 PERSISTENCE (MANDATORY — do NOT skip):

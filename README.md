@@ -33,7 +33,7 @@ Bootstrap performs these steps in order:
 
 1. Builds a complete staged candidate, merging managed `AGENTS.md` protocol regions while preserving user-owned persona, language override, and freeform content.
 2. Validates the staged native-compaction, Engram plugin, agent prompts, JSON, and portable paths before installation or deployment side effects.
-3. Installs or updates the checksum-verified Engram `v1.20.0-cas.4` release unless the installed binary is exactly that version and satisfies the required atomic topic CAS capability contract.
+3. Installs or updates the checksum-verified Engram `v1.20.0-cas.5` release unless the installed binary is exactly that version and satisfies the required atomic topic CAS capability contract.
 4. Installs CodeGraph when missing.
 5. Upgrades OpenCode only when the installed binary is managed by the Homebrew `opencode` or `opencode-v2` formula, upgrading just the formula that owns it. Other installations are left untouched with a warning; a missing installation also produces a warning.
 6. When the Playwright MCP command uses `--browser chromium`, installs the matching Chromium with the pinned `@playwright/mcp` package. A failure prints the manual command and bootstrap continues.
@@ -42,7 +42,7 @@ Bootstrap performs these steps in order:
 
 The Engram database under `~/.engram` is never deleted. Bootstrap does not import repository memory.
 
-Restart OpenCode after every bootstrap run. Configuration, prompts, agent definitions, plugins, and the Engram binary are loaded at startup and are not hot-reloaded.
+After every bootstrap run, quit OpenCode, run `pkill -x engram`, and reopen it (see [Updating](#updating)). Configuration, prompts, agent definitions, plugins, and the Engram binary are loaded at startup and are not hot-reloaded.
 
 ## Provider Stacks
 
@@ -88,6 +88,8 @@ cd ~/ai-orchestrator-setup
 git pull
 bin/bootstrap
 ```
+
+The pinned Engram version is required, and existing users get it with these commands. Then quit OpenCode, run `pkill -x engram`, and reopen it: a restart alone keeps the old `engram serve` running, because the plugin starts it only when port 7437 does not answer.
 
 Every run builds and validates the complete merged candidate first, updates supported tools under the policy above, backs up the current config, and safely redeploys. Re-running bootstrap is idempotent apart from creating a new backup when an active config already exists.
 
