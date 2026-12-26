@@ -16,7 +16,7 @@ Commands that select, continue, apply, verify, or archive an SDD change MUST fir
 
 ## Status Resolution
 
-- Resolve change artifacts with `mem_search` and `mem_get_observation`. Resolve the exact `sdd/specs/manifest` topic once, then retrieve affected domains' canonical immutable versions directly by the IDs in its map; ignore non-exact search results and never enumerate `versions/*`.
+- Resolve change artifacts with `mem_search` (`match_mode: "all"`) and `mem_get_observation`. Resolve the exact `sdd/specs/manifest` topic once, then retrieve affected domains' canonical immutable versions directly by the IDs in its map; ignore non-exact search results and never enumerate `versions/*`.
 - Resolve project identity with `mem_current_project` and use the exact returned `project` value for every Engram operation. `actionContext.workspaceRoot` is a separate filesystem path and MUST NOT supply project identity.
 - Do not invoke native status or continue dispatchers that cannot read Engram artifacts.
 - When `blockedReasons` is non-empty, do not proceed to terminal, archive, or apply work. Return or report `blockedReasons` and stop unless `nextRecommended` is `verify`, in which case verification may run only to remediate or refresh evidence for the blockers. When `nextRecommended` is `resolve-blockers`, always report `blockedReasons` and stop. Planning tokens (`propose`, `spec-and-design`, `spec`, `design`, or `tasks`) report missing planning work; acting commands may route them, but `/sdd-status` only reports them and never launches phases.

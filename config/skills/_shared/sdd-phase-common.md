@@ -11,7 +11,7 @@ Project identity: use the exact Engram `project` value supplied by the orchestra
 1. Check if the orchestrator injected a `## Skills to load before work` block in your launch prompt. If yes, read those exact `SKILL.md` files before task-specific work.
 2. If no skills block was provided, check for `SKILL: Load` instructions. If present, load those exact skill files.
 3. If neither was provided, search for the skill registry as a fallback:
-   a. `mem_search(query: "skill-registry", project: "{project}")` — if found, `mem_get_observation(id)` for full content
+   a. `mem_search(query: "skill-registry", project: "{project}", match_mode: "all")` — if found, `mem_get_observation(id)` for full content
    b. Fallback: read `.atl/skill-registry.md` from the project root if it exists
    c. From the registry's skills index, match triggers to your task and read the exact listed `SKILL.md` paths.
 4. If no registry exists, proceed with your phase skill only.
@@ -27,7 +27,7 @@ Retrieve `sdd/{change-name}/state` and every `sdd/{change-name}/archive-reports/
 **Run all searches in parallel** — do NOT search sequentially.
 
 ```
-mem_search(query: "sdd/{change-name}/{artifact-type}", project: "{project}") → save ID
+mem_search(query: "sdd/{change-name}/{artifact-type}", project: "{project}", match_mode: "all") → save ID
 ```
 
 Then **run all retrievals in parallel**:

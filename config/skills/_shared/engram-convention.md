@@ -111,7 +111,7 @@ retry:         archiving generation N -> archiving generation N -> archived gene
 conflict:      archiving/reopened generation N -> active/rebase-required/reopened-false generation N -> next attempt generation N+1
 ```
 
-Recovery: `mem_search("sdd/{change-name}/state")` → `mem_get_observation(id)` → parse YAML → restore state.
+Recovery: `mem_search("sdd/{change-name}/state", match_mode: "all")` → `mem_get_observation(id)` → parse YAML → restore state.
 
 Archived change artifacts under `sdd/{change-name}/...` are immutable. On explicit reopen, increment `archive_generation`, write `state: active` with `reopened: true`, record the reason/time, clear current-generation operation/report/version/manifest-result pointers, and retain older generation pointers only as history. Re-archive uses the reserved incremented generation. A manifest CAS conflict records the aborted/conflicted generation plus orphan versions in history and explicitly restores active state with `rebase_required: true` and `reopened: false`; clearing that flag consumes the reopened reservation, so rerunning `sdd-spec` and later phases leads the next archive to allocate a fresh generation. Never modify or reuse older evidence as current retry evidence.
 
@@ -126,7 +126,7 @@ Memory lifecycle rule (when Engram exposes lifecycle metadata/tooling):
 - Do NOT call `mem_review` with action `mark_reviewed` automatically. Only call `mark_reviewed` after explicit user confirmation or through a dedicated memory maintenance command.
 
 ```
-Step 1: mem_search(query: "sdd/{change-name}/{artifact-type}", project: "{project}") → truncated preview + ID
+Step 1: mem_search(query: "sdd/{change-name}/{artifact-type}", project: "{project}", match_mode: "all") → truncated preview + ID
 Step 2: mem_get_observation(id: {observation-id}) → complete content
 ```
 
@@ -134,9 +134,9 @@ When retrieving multiple artifacts, group all searches first, then all retrieval
 
 ```
 STEP A — SEARCH (get IDs only):
-  mem_search(query: "sdd/{change-name}/proposal", ...) → save ID
-  mem_search(query: "sdd/{change-name}/spec", ...) → save ID
-  mem_search(query: "sdd/{change-name}/design", ...) → save ID
+  mem_search(query: "sdd/{change-name}/proposal", ..., match_mode: "all") → save ID
+  mem_search(query: "sdd/{change-name}/spec", ..., match_mode: "all") → save ID
+  mem_search(query: "sdd/{change-name}/design", ..., match_mode: "all") → save ID
 
 STEP B — RETRIEVE FULL CONTENT (mandatory):
   mem_get_observation(id: {proposal_id})
@@ -146,7 +146,7 @@ STEP B — RETRIEVE FULL CONTENT (mandatory):
 
 Loading project context:
 ```
-mem_search(query: "sdd-init/{project}", project: "{project}") → get ID
+mem_search(query: "sdd-init/{project}", project: "{project}", match_mode: "all") → get ID
 mem_get_observation(id) → full project context
 ```
 
@@ -188,7 +188,7 @@ Use `mem_update` when you have the exact ID. Use `mem_save` with same `topic_key
 ### Browsing All Artifacts for a Change
 
 ```
-mem_search(query: "sdd/{change-name}/", project: "{project}")
+mem_search(query: "sdd/{change-name}/", project: "{project}", match_mode: "all")
 → Returns all artifacts for that change
 ```
 
