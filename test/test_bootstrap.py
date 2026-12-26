@@ -234,6 +234,7 @@ class BootstrapTest(unittest.TestCase):
     def test_success_deploys_native_public_config_and_removes_stale_dcp(self):
         result, config, backup, home, _, _ = self.run_bootstrap(stale_dcp=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("pkill -x engram", result.stdout)
         deployed = json.loads((config / "opencode.json").read_text())
         deployed_tui = json.loads((config / "tui.json").read_text())
         self.assertEqual(deployed["compaction"], {"auto": True, "prune": False})

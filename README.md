@@ -42,7 +42,7 @@ Bootstrap performs these steps in order:
 
 The Engram database under `~/.engram` is never deleted. Bootstrap does not import repository memory.
 
-Restart OpenCode after every bootstrap run. Configuration, prompts, agent definitions, plugins, and the Engram binary are loaded at startup and are not hot-reloaded.
+After every bootstrap run, quit OpenCode, run `pkill -x engram`, and reopen it (see [Updating](#updating)). Configuration, prompts, agent definitions, plugins, and the Engram binary are loaded at startup and are not hot-reloaded.
 
 ## Provider Stacks
 
